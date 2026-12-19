@@ -23,6 +23,11 @@ while [[ $# -gt 0 ]]; do
 		;;
 	"-s" | "--status")
 		status="${2//,/|}"
+		status="${status//all/-\\s\\[.*\\]}"
+		status="${status//todo/-\\s\\[\\s\\]}"
+		status="${status//in-progress/-\\s\\[\/\\]}"
+		status="${status//cancelled/-\\s\\[-\\]}"
+		status="${status//done/-\\s\\[x\\]}"
 		shift 2
 		;;
 	*)
@@ -32,15 +37,10 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-# printf "%s\n" "Tags: ${tags}"
-# printf "%s\n" "Status: ${status}"
-
 tags_commas="${tags//[^|]/}"
 no_tags="${#tags_commas}"
 # no_tags=$((no_tags + 1))
 unset tags_commas
-
-printf "%s\n" "No. of tags: ${no_tags}"
 
 tags_regex_terms="\#${tags}"
 while [[ "${no_tags}" -gt 0 ]]; do
@@ -52,28 +52,8 @@ if [[ "${tags_regex_terms}" == "\#" ]]; then
 	tags=""
 else
 	tags="${tags_regex_terms}"
-	unset tags_regex_terms
 fi
-printf "%s\n" "Tags regex: ${tags}"
-
-# # test
-# for arg in "${@}"; do
-# 	echo "${arg}"
-# done
-#
-# is_option=false
-# while i -eq "$#"; do
-# 	if [[]]; then
-# 		//
-# 	elif [[]]; then
-# 	fi
-# 	i=$((i + 1))
-# done
-
-# search_term="$*"
-# task_status="-\s\[.*\]" # all status
-# task_status="-\s\[x\]" # cancelled status
-task_status="-\s\[\s\]" # cancelled status
+unset tags_regex_terms
 
 # --regexp="^${task_status}\s+.*${search_term}.*\s+(\#|\[\w+\:\:|).*$" \
 # --regexp="#trading-investment" \
@@ -82,7 +62,7 @@ task_status="-\s\[\s\]" # cancelled status
 command rg \
 	--smart-case \
 	--line-number \
-	--regexp="^${task_status}\s+.*${name}.*\s+${tags}\s+(\#|\[\w+\:\:|).*$" \
+	--regexp="^${status}\s+.*${name}.*\s+${tags}\s+(\#|\[\w+\:\:|).*$" \
 	'/mnt/d/Softwares/Obsidian/ObsidianVault - RishiK/Tasks/My Tasks.md' |
 	command bat --language=markdown --style="header,header-filename,grid"
 # command glow
