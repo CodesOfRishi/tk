@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 
 # rg --line-number -i -e "^.*\]\s+.*\@drravirkumar.*\s+(\#|\[\w+\:\:|).*$" 'My Tasks.md' | bat --language=markdown --style="header,header-filename,grid"
-# add feature to search case-insensitive
+# add feature to search case-insensitive or `rg --smart-case`
 # add feature to filter task with multiple status types (todo, done, in-progress, cancelled)
 # add feature to search/filter with multiple tags
 # add feature to search/filter with invert match (rg -v)
-# check out `rg --smart-case`
+# input multiple files using the `-f` switch
+# add feature to search/filter Due date
+# add feature to search/filter Priority
 
-name=""
-tags=""
+name=".*"
+tags=".*"
 status="-\\s\\[.*\\]"
+# priority="\w"
 
 while [[ $# -gt 0 ]]; do
 	case "${1}" in
@@ -18,15 +21,18 @@ while [[ $# -gt 0 ]]; do
 		shift 2
 		;;
 	"-t" | "--tags")
-		tags="${2//,/|}"
-		tags="(${tags//\//\\\/})"
+		# tags="${2//,/|}"
+		# tags="(${tags//\//\\\/})"
+		# tags="\\s+(\\#.+\\s|)(?=.*\\#${2//,/)\\s+(\\#.+\\s|)(?=.*\\#})"
+		# tags="(?=.*\\#${2//,/)\\s+(\\#.+\\s|)(?=.*\\#})"
+		tags="(?=.*\\#${2//,/)(?=.*\\#})"
 		shift 2
 		;;
 	"-s" | "--status")
-		status="${2//,/|}"
-		status="${status//all/-\\s\\[.*\\]}"
+		status="(${2//,/|})"
+		# status="${status//all/-\\s\\[.*\\]}"
 		status="${status//todo/-\\s\\[\\s\\]}"
-		status="${status//in-progress/-\\s\\[\/\\]}"
+		status="${status//in-progress/-\\s\\[\\/\\]}"
 		status="${status//cancelled/-\\s\\[-\\]}"
 		status="${status//done/-\\s\\[x\\]}"
 		shift 2
@@ -38,32 +44,13 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-tags_commas="${tags//[^|]/}"
-no_tags="${#tags_commas}"
-# no_tags=$((no_tags + 1))
-unset tags_commas
+# # test
+# printf "%s\n" "Status: ${status}"
+# printf "%s\n" "Name: ${name}"
+# printf "%s\n" "Tags: ${tags}"
 
-tags_regex_terms="\#${tags}"
-while [[ "${no_tags}" -gt 0 ]]; do
-	tags_regex_terms="${tags_regex_terms}\s+\#${tags}"
-	no_tags=$((no_tags - 1))
-done
-
-if [[ "${tags_regex_terms}" == "\#" ]]; then
-	tags=""
-else
-	tags="${tags_regex_terms}"
-fi
-unset tags_regex_terms
-
-# --regexp="^${task_status}\s+.*${search_term}.*\s+(\#|\[\w+\:\:|).*$" \
-# --regexp="#trading-investment" \
-# --regexp="\#skill-up" \
-# --regexp="^${task_status}\s+.*${name}.*\s+(\#|\[\w+\:\:|).*$" \
-command rg \
-	--smart-case \
-	--line-number \
-	--regexp="^${status}\s+.*${name}.*\s+${tags}\s+(\#|\[\w+\:\:|).*$" \
-	'/mnt/d/Softwares/Obsidian/ObsidianVault - RishiK/Tasks/My Tasks.md' |
+command rg --line-number --pcre2 "^${status}" '/mnt/d/Softwares/Obsidian/ObsidianVault - RishiK/Tasks/My Tasks.md' |
+	command rg --smart-case --pcre2 "(?=.*${name})(?=.*${tags})" |
 	command bat --language=markdown --style="header,header-filename,grid"
-# command glow
+# command rg --pcre2 "${tags}" |
+# command rg --pcre2 "^${status}\s+.*${name}.*\s+${tags}\s+(\#.+|\[\w+\:\:|).*$" '/mnt/d/Softwares/Obsidian/ObsidianVault - RishiK/Tasks/My Tasks.md'
